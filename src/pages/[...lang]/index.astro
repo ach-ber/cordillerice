@@ -1,0 +1,160 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import CarnetCard from '../../components/CarnetCard.astro';
+import { langPaths, localizedPath, useTranslations, type Lang } from '../../i18n/utils';
+import { equipe } from '../../data/equipe';
+import { partenaires } from '../../data/partenaires';
+import { site } from '../../data/site';
+import hero1 from '../../assets/hero/accueil-1.webp';
+import hero2 from '../../assets/hero/accueil-2.webp';
+import hero3 from '../../assets/hero/accueil-3.webp';
+
+export const getStaticPaths = langPaths;
+const { lang } = Astro.props as { lang: Lang };
+const t = useTranslations(lang);
+
+const carnets = (await getCollection('carnets')).filter((c) => c.data.pages.length).sort((a, b) => b.data.numero - a.data.numero).slice(0, 3);
+const publications = (await getCollection('publications')).sort((a, b) => b.data.ordre - a.data.ordre).slice(0, 4);
+const icons = ['🤝', '🌎', '🔬', '📣'];
+---
+<Base lang={lang}>
+  <section class="hero">
+    <div class="photos" aria-hidden="true">
+      {[hero1, hero2, hero3].map((h) => <Image src={h} alt="" widths={[500, 900, 1300]} sizes="(max-width: 700px) 100vw, 34vw" loading="eager" />)}
+    </div>
+    <div class="hero-text">
+      <h1>Cordiller<span>ICE</span></h1>
+      <p>{t('home.tagline')}</p>
+    </div>
+  </section>
+
+  <section class="section container center">
+    <p class="eyebrow">{t('home.project.title')}</p>
+    <h2>{t('home.project.lead1')}</h2>
+    <p class="lead">{t('home.project.lead2')}</p>
+    <div class="goals">
+      {[1, 2, 3, 4].map((n, i) => (
+        <article>
+          <span class="icon" aria-hidden="true">{icons[i]}</span>
+          <h3>{t(`home.project.t${n}` as any)}</h3>
+          <p>{t(`home.project.s${n}` as any)}</p>
+        </article>
+      ))}
+    </div>
+    <div class="actions"><a class="btn" href={localizedPath(lang, 'projet')}>{t('home.project.button')}</a></div>
+  </section>
+
+  <section class="section section--dark">
+    <div class="container center">
+      <h2>{t('home.partners.title')}</h2>
+      <ul class="partners">
+        {partenaires.map((p) => <li><Image src={p.logo} alt={p.nom} title={p.nom} height={90} /></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section container">
+    <div class="split">
+      <div>
+        <p class="eyebrow">{t('nav.logbooks')}</p>
+        <h2>{t('home.logbooks.title')}</h2>
+        <p class="lead">{t('home.logbooks.text')}</p>
+      </div>
+      <a class="btn btn--ghost" href={localizedPath(lang, 'carnets')}>{t('home.logbooks.link')}</a>
+    </div>
+    <div class="grid3">{carnets.map((c) => <CarnetCard carnet={c} lang={lang} />)}</div>
+  </section>
+
+  <section class="section section--tint">
+    <div class="container two">
+      <div>
+        <p class="eyebrow">Instagram</p>
+        <h2>{t('home.instagram.title')}</h2>
+        <p>{t('home.instagram.text')}</p>
+        <div class="actions">
+          <a class="btn" href={localizedPath(lang, 'publications')}>{t('home.instagram.link')}</a>
+          <a class="btn btn--ghost" href={site.instagram} rel="noopener">{site.instagramHandle}</a>
+        </div>
+      </div>
+      <div class="mosaic">
+        {publications.map((p) => <Image src={p.data.images[0]} alt="" widths={[300, 600]} sizes="(max-width: 800px) 45vw, 260px" />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section container center">
+    <p class="eyebrow">{t('nav.map')}</p>
+    <h2>{t('home.map.title')}</h2>
+    <p class="lead">{t('home.map.text')}</p>
+    <div class="actions"><a class="btn" href={localizedPath(lang, 'carte')}>{t('home.map.link')}</a></div>
+  </section>
+
+  <section class="section section--tint">
+    <div class="container">
+      <div class="center">
+        <p class="eyebrow">{lang === 'fr' ? "L'équipe" : 'The team'}</p>
+        <h2>{t('home.team.title')}</h2>
+        <p class="lead">{t('home.team.text')}</p>
+      </div>
+      <div class="team">
+        {equipe.map((m) => (
+          <article>
+            <div class="avatar" aria-hidden="true">{m.nom.split(' ').map((w) => w[0]).join('')}</div>
+            <h3>{m.nom}</h3>
+            <ul class="facts">
+              <li>📍 {m.ville}</li>
+              <li>🎓 {m.ecole}</li>
+              <li>🧪 {m.domaine[lang]}</li>
+            </ul>
+            <details>
+              <summary>{m.titre[lang]}</summary>
+              <p>{m.texte[lang]}</p>
+            </details>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section container center">
+    <h2>{t('home.contact.title')}</h2>
+    <p class="lead">{t('home.contact.text')}</p>
+    <div class="actions">
+      <a class="btn" href={localizedPath(lang, 'contact')}>{t('nav.contact')}</a>
+      <a class="btn btn--ghost" href={site.instagram} rel="noopener">Instagram</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { position: relative; height: calc(100vh - 68px); min-height: 480px; overflow: hidden; }
+  .photos { display: grid; grid-template-columns: repeat(3, 1fr); height: 100%; }
+  .photos img { width: 100%; height: 100%; object-fit: cover; }
+  @media (max-width: 700px) { .photos { grid-template-columns: 1fr; } .photos img:not(:first-child) { display: none; } }
+  .hero::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgb(14 34 51 / .55), rgb(14 34 51 / .25) 70%); }
+  .hero-text { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; text-align: center; color: #fff; }
+  .hero-text h1 { color: #fff; font-size: clamp(3rem, 10vw, 7rem); margin: 0; letter-spacing: .02em; text-shadow: 0 4px 30px rgb(0 0 0 / .35); }
+  .hero-text h1 span { color: var(--c-ice-light); font-weight: 700; }
+  .hero-text p { font-size: clamp(1.05rem, 2.5vw, 1.5rem); letter-spacing: .12em; text-transform: uppercase; margin: 0; }
+  .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-top: 3rem; text-align: left; }
+  .goals article { background: #fff; border-radius: var(--radius); padding: 1.6rem; box-shadow: var(--shadow); }
+  .icon { font-size: 2rem; display: block; margin-bottom: .6rem; }
+  .goals p { margin: 0; color: var(--c-rock); }
+  .partners { list-style: none; padding: 0; margin: 2rem 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2rem 3rem; }
+  .partners img { height: 70px; width: auto; max-width: 170px; object-fit: contain; opacity: .9; transition: opacity .2s; }
+  .partners img:hover { opacity: 1; }
+  .split { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 2rem; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.5rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
+  @media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+  .mosaic { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .mosaic img { border-radius: 10px; aspect-ratio: 1; object-fit: cover; width: 100%; }
+  .team { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-top: 3rem; align-items: start; }
+  .team article { background: #fff; border-radius: var(--radius); padding: 1.6rem; box-shadow: var(--shadow); }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--c-deep), var(--c-ice)); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 1.2rem; margin-bottom: 1rem; }
+  .facts { list-style: none; padding: 0; margin: 0 0 1rem; color: var(--c-rock); font-size: .93rem; display: grid; gap: .2rem; }
+  summary { cursor: pointer; font-weight: 600; color: var(--c-deep); }
+  details p { margin: .8rem 0 0; font-size: .95rem; }
+</style>

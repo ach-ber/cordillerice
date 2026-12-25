@@ -1,0 +1,38 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
+import CarnetCard from '../../../components/CarnetCard.astro';
+import { langPaths, useTranslations, type Lang } from '../../../i18n/utils';
+
+export const getStaticPaths = langPaths;
+const { lang } = Astro.props as { lang: Lang };
+const t = useTranslations(lang);
+const carnets = (await getCollection('carnets')).sort((a, b) => a.data.numero - b.data.numero);
+
+// Regroupement par mois pour la frise chronologique
+const fmt = new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const mois = new Map<string, typeof carnets>();
+for (const c of carnets) {
+  const k = fmt.format(c.data.date);
+  mois.set(k, [...(mois.get(k) ?? []), c]);
+}
+---
+<Base lang={lang} title={t('logbooks.title')} path="carnets">
+  <PageHero title={t('logbooks.title')} subtitle={t('logbooks.subtitle')} />
+  <section class="section container timeline">
+    {[...mois].map(([m, liste]) => (
+      <div class="month">
+        <h2>{m}</h2>
+        <div class="grid">{liste.map((c) => <CarnetCard carnet={c} lang={lang} />)}</div>
+      </div>
+    ))}
+  </section>
+</Base>
+<style>
+  .timeline { position: relative; }
+  .month { position: relative; padding-left: 2.2rem; padding-bottom: 2.5rem; border-left: 3px solid var(--c-ice); margin-left: .5rem; }
+  .month::before { content: ''; position: absolute; left: -11px; top: .35rem; width: 19px; height: 19px; border-radius: 50%; background: var(--c-snow); border: 4px solid var(--c-deep); }
+  h2 { text-transform: capitalize; font-size: 1.6rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.3rem; }
+</style>

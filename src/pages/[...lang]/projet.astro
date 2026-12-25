@@ -1,0 +1,39 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import { langPaths, useTranslations, type Lang } from '../../i18n/utils';
+import explorer from '../../assets/adventure.svg';
+import etudier from '../../assets/scientist.svg';
+import sensibiliser from '../../assets/educator.svg';
+
+export const getStaticPaths = langPaths;
+const { lang } = Astro.props as { lang: Lang };
+const t = useTranslations(lang);
+const sections = [
+  { title: t('project.s1.title'), text: t('project.s1.text'), img: explorer },
+  { title: t('project.s2.title'), text: t('project.s2.text'), img: etudier },
+  { title: t('project.s3.title'), text: t('project.s3.text'), img: sensibiliser },
+];
+---
+<Base lang={lang} title={t('nav.project')} path="projet">
+  <PageHero title={t('project.title')} subtitle={t('project.subtitle')} />
+  <section class="section container">
+    {sections.map((s, i) => (
+      <article class:list={['row', { reverse: i % 2 }]}>
+        <Image src={s.img} alt="" width={420} />
+        <div>
+          <p class="eyebrow">0{i + 1}</p>
+          <h2>{s.title}</h2>
+          <p class="lead">{s.text}</p>
+        </div>
+      </article>
+    ))}
+  </section>
+</Base>
+<style>
+  .row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 3rem; align-items: center; padding-block: 2.5rem; }
+  .row img { width: 100%; max-width: 380px; margin-inline: auto; }
+  .reverse img { order: 2; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; gap: 1.5rem; } .reverse img { order: 0; } .row img { max-width: 260px; } }
+</style>

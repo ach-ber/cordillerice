@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import { localizedPath, useTranslations } from '../i18n/utils';
+const t = useTranslations('fr');
+const en = useTranslations('en');
+---
+<Base lang="fr" title={t('404.title')}>
+  <section class="section container center">
+    <h1>404</h1>
+    <p class="lead">{t('404.text')} / <span lang="en">{en('404.text')}</span></p>
+    <div class="actions"><a class="btn" href={localizedPath('fr')}>{t('404.back')}</a><a class="btn btn--ghost" href={localizedPath('en')}>{en('404.back')}</a></div>
+  </section>
+</Base>

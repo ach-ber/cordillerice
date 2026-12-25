@@ -1,0 +1,52 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import Lightbox from '../../../components/Lightbox.astro';
+import { formatDate, langPaths, localizedPath, useTranslations, type Lang } from '../../../i18n/utils';
+
+export async function getStaticPaths() {
+  const carnets = (await getCollection('carnets')).filter((c) => c.data.pages.length).sort((a, b) => a.data.numero - b.data.numero);
+  return langPaths().flatMap(({ params, props }) =>
+    carnets.map((carnet, i) => ({
+      params: { ...params, id: carnet.id },
+      props: { ...props, carnet, prev: carnets[i - 1], next: carnets[i + 1] },
+    })),
+  );
+}
+interface Props { lang: Lang; carnet: CollectionEntry<'carnets'>; prev?: CollectionEntry<'carnets'>; next?: CollectionEntry<'carnets'> }
+const { lang, carnet, prev, next } = Astro.props;
+const t = useTranslations(lang);
+const { numero, lieu, date, pages } = carnet.data;
+const grandes = await Promise.all(pages.map((p) => getImage({ src: p, width: 1800, format: 'webp' })));
+---
+<Base lang={lang} title={`${t('logbooks.item')} ${numero} · ${lieu}`} path={`carnets/${carnet.id}`}>
+  <section class="section container">
+    <a class="back" href={localizedPath(lang, 'carnets')}>← {t('logbooks.back')}</a>
+    <p class="eyebrow">{t('logbooks.item')} {numero}</p>
+    <h1>{lieu}</h1>
+    <p class="lead"><time datetime={date.toISOString().slice(0, 10)}>{formatDate(date, lang)}</time></p>
+    <div class="pages">
+      {pages.map((p, i) => (
+        <a href={grandes[i].src} data-lightbox="carnet">
+          <Image src={p} alt={`${t('logbooks.item')} ${numero}, ${t('logbooks.page')} ${i + 1}`} widths={[400, 700]} sizes="(max-width: 700px) 90vw, 360px" />
+        </a>
+      ))}
+    </div>
+    <nav class="pager">
+      {prev ? <a class="btn btn--ghost" href={localizedPath(lang, `carnets/${prev.id}`)}>{t('logbooks.prev')}</a> : <span />}
+      {next && <a class="btn" href={localizedPath(lang, `carnets/${next.id}`)}>{t('logbooks.next')}</a>}
+    </nav>
+  </section>
+  <Lightbox lang={lang} />
+</Base>
+<style>
+  .back { display: inline-block; margin-bottom: 1.5rem; text-decoration: none; color: var(--c-rock); }
+  .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.3rem; margin-top: 2rem; }
+  .pages a { display: block; border-radius: 8px; overflow: hidden; box-shadow: var(--shadow); transition: transform .2s; background: #fff; }
+  .pages a:hover { transform: scale(1.02); }
+  .pages img { width: 100%; aspect-ratio: 2828 / 4000; object-fit: cover; }
+  .pager { display: flex; justify-content: space-between; margin-top: 3rem; gap: 1rem; }
+  .pager .btn--ghost::after { content: none; }
+  .pager .btn--ghost::before { content: '←'; }
+</style>

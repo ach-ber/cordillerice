@@ -1,0 +1,42 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import Lightbox from '../../components/Lightbox.astro';
+import { langPaths, useTranslations, type Lang } from '../../i18n/utils';
+import { site } from '../../data/site';
+
+export const getStaticPaths = langPaths;
+const { lang } = Astro.props as { lang: Lang };
+const t = useTranslations(lang);
+const pubs = (await getCollection('publications')).sort((a, b) => b.data.ordre - a.data.ordre);
+const grandes = await Promise.all(pubs.map((p) => Promise.all(p.data.images.map((src) => getImage({ src, width: 1400, format: 'webp' })))));
+---
+<Base lang={lang} title={t('publications.title')} path="publications">
+  <PageHero title={t('publications.title')} subtitle={t('publications.subtitle')} />
+  <section class="section container">
+    <div class="grid">
+      {pubs.map((p, i) => (
+        <div class="pub">
+          {grandes[i].map((g, k) => (
+            <a href={g.src} data-lightbox={`pub-${p.id}`} hidden={k > 0}>
+              {k === 0 && <Image src={p.data.images[0]} alt={p.data.legende ?? `${t('publications.item')} ${p.data.ordre}`} widths={[320, 640]} sizes="(max-width: 600px) 50vw, 280px" />}
+            </a>
+          ))}
+          {p.data.images.length > 1 && <span class="badge">{p.data.images.length} {t('publications.photos')}</span>}
+        </div>
+      ))}
+    </div>
+    <div class="actions center-row"><a class="btn" href={site.instagram} rel="noopener">Instagram {site.instagramHandle}</a></div>
+  </section>
+  <Lightbox lang={lang} />
+</Base>
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+  .pub { position: relative; border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); }
+  .pub img { width: 100%; aspect-ratio: 1; object-fit: cover; transition: transform .3s; }
+  .pub:hover img { transform: scale(1.04); }
+  .badge { position: absolute; top: .6rem; right: .6rem; background: rgb(14 34 51 / .8); color: #fff; font-size: .75rem; padding: .2rem .55rem; border-radius: 999px; pointer-events: none; }
+  .center-row { justify-content: center; margin-top: 3rem; }
+</style>

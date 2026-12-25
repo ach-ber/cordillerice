@@ -1,0 +1,82 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.webp';
+import { languages, localizedPath, useTranslations, type Lang } from '../i18n/utils';
+
+interface Props { lang: Lang; path: string }
+const { lang, path } = Astro.props;
+const t = useTranslations(lang);
+const links = [
+  { href: '', label: t('nav.home') },
+  { href: 'projet', label: t('nav.project') },
+  { href: 'carnets', label: t('nav.logbooks') },
+  { href: 'publications', label: t('nav.publications') },
+  { href: 'carte', label: t('nav.map') },
+  { href: 'contact', label: t('nav.contact') },
+];
+const section = path.split('/')[0];
+---
+<header class="site-header" data-header>
+  <div class="container bar">
+    <a href={localizedPath(lang)} class="brand">
+      <Image src={logo} alt="" width={44} height={44} loading="eager" />
+      <span>Cordiller<strong>ICE</strong></span>
+    </a>
+    <button class="burger" aria-expanded="false" aria-controls="nav" data-burger>
+      <span></span><span></span><span></span><span class="sr-only">{t('nav.menu')}</span>
+    </button>
+    <nav id="nav" data-nav>
+      <ul>
+        {links.map((l) => (
+          <li><a href={localizedPath(lang, l.href)} aria-current={section === l.href ? 'page' : undefined}>{l.label}</a></li>
+        ))}
+      </ul>
+      <ul class="langs" aria-label={t('nav.language')}>
+        {(Object.keys(languages) as Lang[]).map((l) => (
+          <li><a href={localizedPath(l, path)} hreflang={l} lang={l} aria-current={l === lang ? 'true' : undefined} title={languages[l]}>{l.toUpperCase()}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]')!;
+  const burger = document.querySelector<HTMLButtonElement>('[data-burger]')!;
+  const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 10);
+  onScroll();
+  addEventListener('scroll', onScroll, { passive: true });
+  burger.addEventListener('click', () => {
+    const open = burger.getAttribute('aria-expanded') !== 'true';
+    burger.setAttribute('aria-expanded', String(open));
+    header.classList.toggle('open', open);
+  });
+</script>
+
+<style>
+  .site-header { position: sticky; top: 0; z-index: 50; background: rgb(247 250 252 / .85); backdrop-filter: blur(10px); transition: box-shadow .2s; }
+  .site-header.scrolled { box-shadow: 0 2px 20px rgb(14 34 51 / .1); }
+  .bar { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 1rem; }
+  .brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; font-family: var(--font-title); font-size: 1.35rem; color: var(--c-night); }
+  .brand img { width: 40px; height: 40px; object-fit: contain; }
+  nav { display: flex; align-items: center; gap: 1.5rem; }
+  ul { display: flex; gap: .3rem; list-style: none; margin: 0; padding: 0; }
+  nav a { display: block; padding: .45rem .75rem; border-radius: 999px; text-decoration: none; font-weight: 500; font-size: .95rem; color: var(--c-text); }
+  nav a:hover { background: var(--c-ice-light); }
+  nav a[aria-current='page'] { background: var(--c-night); color: #fff; }
+  .langs { border-left: 1px solid #cfdbe3; padding-left: 1rem; }
+  .langs a { font-size: .8rem; letter-spacing: .05em; padding: .35rem .55rem; }
+  .langs a[aria-current='true'] { background: var(--c-ice); color: var(--c-night); }
+  .burger { display: none; background: none; border: 0; padding: .5rem; cursor: pointer; }
+  .burger span:not(.sr-only) { display: block; width: 24px; height: 2px; background: var(--c-night); margin: 5px 0; transition: transform .2s, opacity .2s; }
+  @media (max-width: 960px) {
+    .burger { display: block; }
+    nav { position: absolute; inset: 68px 0 auto; flex-direction: column; align-items: stretch; background: var(--c-snow); padding: 1rem 1.25rem 1.5rem; box-shadow: 0 20px 30px rgb(14 34 51 / .12); display: none; }
+    .open nav { display: flex; }
+    nav ul { flex-direction: column; }
+    .langs { flex-direction: row; border-left: 0; padding-left: 0; border-top: 1px solid #cfdbe3; padding-top: 1rem; }
+    .open .burger span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .open .burger span:nth-child(2) { opacity: 0; }
+    .open .burger span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  }
+</style>
