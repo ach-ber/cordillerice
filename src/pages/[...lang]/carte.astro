@@ -12,7 +12,7 @@ const t = useTranslations(lang);
 // Points de la carte : un par lieu, regroupant les carnets écrits au même endroit.
 // Les positions sont dans le champ `coords` de chaque carnet (src/content/carnets/NN/index.md).
 const carnets = (await getCollection('carnets')).filter((c) => c.data.coords).sort((a, b) => a.data.numero - b.data.numero);
-const points = new Map<string, { coords: [number, number]; lieu: string; carnets: { label: string; date: string; href?: string }[] }>();
+const points = new Map<string, { coords: [number, number]; lieu: string; flag?: 'start' | 'end'; carnets: { label: string; date: string; href?: string }[] }>();
 for (const c of carnets) {
   const key = c.data.coords!.join(',');
   const pt = points.get(key) ?? { coords: c.data.coords!, lieu: c.data.lieu, carnets: [] };
@@ -23,8 +23,13 @@ for (const c of carnets) {
   });
   points.set(key, pt);
 }
+// Drapeaux sur le lieu du premier et du dernier carnet
+const first = carnets[0], last = carnets[carnets.length - 1];
+if (first) points.get(first.data.coords!.join(','))!.flag = 'start';
+if (last && last !== first) points.get(last.data.coords!.join(','))!.flag = 'end';
 const data = {
   points: [...points.values()],
+  labels: { start: t('map.start'), end: t('map.end') },
   route: carnets.map((c) => c.data.coords!),
   soon: t('logbooks.soon'),
 };
@@ -41,9 +46,9 @@ const data = {
   import L from 'leaflet';
   import 'leaflet/dist/leaflet.css';
 
-  type Pt = { coords: [number, number]; lieu: string; carnets: { label: string; date: string; href?: string }[] };
+  type Pt = { coords: [number, number]; lieu: string; flag?: 'start' | 'end'; carnets: { label: string; date: string; href?: string }[] };
   const el = document.getElementById('carte')!;
-  const { points, route, soon } = JSON.parse(el.dataset.map!) as { points: Pt[]; route: [number, number][]; soon: string };
+  const { points, route, soon, labels } = JSON.parse(el.dataset.map!) as { points: Pt[]; route: [number, number][]; soon: string; labels: Record<'start' | 'end', string> };
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
   const map = L.map(el, { scrollWheelZoom: false });
@@ -54,13 +59,26 @@ const data = {
   L.polyline(route, { color: '#e07a3f', weight: 3, dashArray: '6 8', opacity: 0.9 }).addTo(map);
 
   for (const p of points) {
-    const icon = L.divIcon({ className: 'pin', html: `<span>${p.carnets.length > 1 ? p.carnets.length : ''}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+    const n = p.carnets.length > 1 ? p.carnets.length : '';
+    const icon = p.flag
+      ? L.divIcon({
+          className: `flag flag--${p.flag}`,
+          html: `<svg viewBox="0 0 34 44" width="34" height="44" aria-hidden="true">
+              <defs><pattern id="damier" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fff"/><rect width="3" height="3" fill="#0e2233"/><rect x="3" y="3" width="3" height="3" fill="#0e2233"/></pattern></defs>
+              <path d="M6 4h24l-6 8 6 8H6z" fill="${p.flag === 'start' ? '#2e8b57' : 'url(#damier)'}" stroke="#0e2233" stroke-width="1.5" stroke-linejoin="round"/>
+              <rect x="4" y="2" width="3" height="40" rx="1.5" fill="#0e2233"/>
+            </svg>${n ? `<b>${n}</b>` : ''}`,
+          iconSize: [34, 44],
+          iconAnchor: [5, 42],
+          popupAnchor: [10, -38],
+        })
+      : L.divIcon({ className: 'pin', html: `<span>${n}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
     const rows = p.carnets
       .map((c) => c.href
         ? `<li><a href="${c.href}"><strong>${esc(c.label)}</strong><span>${esc(c.date)}</span></a></li>`
         : `<li class="soon"><strong>${esc(c.label)}</strong><span>${esc(c.date)} · ${esc(soon)}</span></li>`)
       .join('');
-    L.marker(p.coords, { icon, title: p.lieu }).addTo(map).bindPopup(`<h3>${esc(p.lieu)}</h3><ul>${rows}</ul>`);
+    L.marker(p.coords, { icon, title: p.flag ? `${labels[p.flag]} · ${p.lieu}` : p.lieu, zIndexOffset: p.flag ? 1000 : 0 }).addTo(map).bindPopup(`${p.flag ? `<p class="tag">${esc(labels[p.flag])}</p>` : ''}<h3>${esc(p.lieu)}</h3><ul>${rows}</ul>`);
   }
   map.fitBounds(L.latLngBounds(route), { padding: [30, 30] });
   map.on('click', () => map.scrollWheelZoom.enable());
@@ -71,6 +89,9 @@ const data = {
   .more { margin-top: 1rem; text-align: right; font-size: .9rem; }
   .more a { color: var(--c-rock); }
   .map :global(.pin) { background: var(--c-night); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 2px 8px rgb(0 0 0 / .35); display: grid; place-items: center; color: #fff; font: 700 11px/1 var(--font); }
+  .map :global(.flag) { filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35)); }
+  .map :global(.flag b) { position: absolute; left: 22px; top: 22px; background: var(--c-night); color: #fff; border: 2px solid #fff; border-radius: 999px; font: 700 10px/1 var(--font); padding: 3px 5px; }
+  .map :global(.leaflet-popup-content .tag) { margin: 0 0 .2rem; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--c-accent); }
   .map :global(.leaflet-popup-content) { margin: .9rem 1rem; font-family: var(--font); }
   .map :global(.leaflet-popup-content h3) { font-size: 1.05rem; margin: 0 0 .5rem; }
   .map :global(.leaflet-popup-content ul) { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }

@@ -77,6 +77,8 @@ const fr = {
   'map.iframe': "Carte de l'itinéraire de l'expédition",
   'map.arcgis': 'Voir aussi la carte ArcGIS détaillée',
   'map.open': 'Ouvrir le carnet',
+  'map.start': 'Départ',
+  'map.end': 'Arrivée',
 
   'contact.title': 'Vous souhaitez nous contacter ?',
   'contact.text': "Vous avez une question, une suggestion ? N'hésitez pas à nous écrire par e-mail ou via le formulaire de contact. Vous pouvez aussi nous suivre sur Instagram !",
@@ -171,6 +173,8 @@ const en: Dict = {
   'map.iframe': 'Map of the expedition route',
   'map.arcgis': 'See also the detailed ArcGIS map',
   'map.open': 'Open the logbook',
+  'map.start': 'Start',
+  'map.end': 'Finish',
 
   'contact.title': 'Would you like to contact us?',
   'contact.text': 'A question, a suggestion? Feel free to write to us by email or through the contact form. You can also follow us on Instagram!',
