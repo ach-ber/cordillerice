@@ -1,6 +1,7 @@
 ---
 numero: 9
 date: 2023-02-11
+coords: [-45.57, -72.07]
 lieu: "Coyhaique"
 couverture: ./couverture.webp
 pages:

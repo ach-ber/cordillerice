@@ -1,6 +1,7 @@
 ---
 numero: 5
 date: 2023-01-16
+coords: [-54.36, -68.88]
 lieu: "Tierra del Fuego"
 couverture: ./couverture.webp
 pages:

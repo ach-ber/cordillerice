@@ -15,7 +15,8 @@ npm run build                   # génère dist/
 | Quoi | Où |
 |---|---|
 | Textes de l'interface (FR/EN) | `src/i18n/ui.ts` |
-| E-mail, Instagram, carte ArcGIS | `src/data/site.ts` |
+| E-mail, Instagram, lien carte ArcGIS | `src/data/site.ts` |
+| Points de la carte | champ `coords` de chaque carnet |
 | Équipe | `src/data/equipe.ts` |
 | Partenaires (logos) | `src/assets/partenaires/` + `src/data/partenaires.ts` |
 | Carnets de bord | `src/content/carnets/NN/` |
@@ -29,6 +30,7 @@ Créer `src/content/carnets/26/` avec les images et un `index.md` :
 ---
 numero: 26
 date: 2023-07-01
+coords: [-9.53, -77.53]   # position sur la carte [latitude, longitude]
 lieu: "Huaraz"
 couverture: ./couverture.webp
 pages:

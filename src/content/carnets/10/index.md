@@ -1,6 +1,7 @@
 ---
 numero: 10
 date: 2023-02-18
+coords: [-45.57, -72.07]
 lieu: "Coyhaique"
 couverture: ./couverture.webp
 pages:

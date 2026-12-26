@@ -1,6 +1,7 @@
 ---
 numero: 11
 date: 2023-02-26
+coords: [-46.62, -72.67]
 lieu: "Puerto Rio Tranquilo"
 couverture: ./couverture.webp
 pages:

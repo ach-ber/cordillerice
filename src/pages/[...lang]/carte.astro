@@ -1,23 +1,81 @@
 ---
+import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import { langPaths, useTranslations, type Lang } from '../../i18n/utils';
+import { formatDate, langPaths, localizedPath, useTranslations, type Lang } from '../../i18n/utils';
 import { site } from '../../data/site';
 
 export const getStaticPaths = langPaths;
 const { lang } = Astro.props as { lang: Lang };
 const t = useTranslations(lang);
+
+// Points de la carte : un par lieu, regroupant les carnets écrits au même endroit.
+// Les positions sont dans le champ `coords` de chaque carnet (src/content/carnets/NN/index.md).
+const carnets = (await getCollection('carnets')).filter((c) => c.data.coords).sort((a, b) => a.data.numero - b.data.numero);
+const points = new Map<string, { coords: [number, number]; lieu: string; carnets: { label: string; date: string; href?: string }[] }>();
+for (const c of carnets) {
+  const key = c.data.coords!.join(',');
+  const pt = points.get(key) ?? { coords: c.data.coords!, lieu: c.data.lieu, carnets: [] };
+  pt.carnets.push({
+    label: `${t('logbooks.item')} ${c.data.numero}`,
+    date: formatDate(c.data.date, lang),
+    href: c.data.pages.length ? localizedPath(lang, `carnets/${c.id}`) : undefined,
+  });
+  points.set(key, pt);
+}
+const data = {
+  points: [...points.values()],
+  route: carnets.map((c) => c.data.coords!),
+  soon: t('logbooks.soon'),
+};
 ---
 <Base lang={lang} title={t('nav.map')} path="carte">
   <PageHero title={t('map.title')} subtitle={t('map.subtitle')} />
   <section class="section container">
-    <div class="frame">
-      <iframe src={site.mapEmbed} title={t('map.iframe')} loading="lazy" allowfullscreen></iframe>
-    </div>
+    <div class="map" id="carte" data-map={JSON.stringify(data)} role="region" aria-label={t('map.iframe')}></div>
+    <p class="more"><a href={site.mapEmbed} target="_blank" rel="noopener">{t('map.arcgis')} ↗</a></p>
   </section>
 </Base>
+
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+
+  type Pt = { coords: [number, number]; lieu: string; carnets: { label: string; date: string; href?: string }[] };
+  const el = document.getElementById('carte')!;
+  const { points, route, soon } = JSON.parse(el.dataset.map!) as { points: Pt[]; route: [number, number][]; soon: string };
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  const map = L.map(el, { scrollWheelZoom: false });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 13,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(map);
+  L.polyline(route, { color: '#e07a3f', weight: 3, dashArray: '6 8', opacity: 0.9 }).addTo(map);
+
+  for (const p of points) {
+    const icon = L.divIcon({ className: 'pin', html: `<span>${p.carnets.length > 1 ? p.carnets.length : ''}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+    const rows = p.carnets
+      .map((c) => c.href
+        ? `<li><a href="${c.href}"><strong>${esc(c.label)}</strong><span>${esc(c.date)}</span></a></li>`
+        : `<li class="soon"><strong>${esc(c.label)}</strong><span>${esc(c.date)} · ${esc(soon)}</span></li>`)
+      .join('');
+    L.marker(p.coords, { icon, title: p.lieu }).addTo(map).bindPopup(`<h3>${esc(p.lieu)}</h3><ul>${rows}</ul>`);
+  }
+  map.fitBounds(L.latLngBounds(route), { padding: [30, 30] });
+  map.on('click', () => map.scrollWheelZoom.enable());
+</script>
+
 <style>
-  .frame { border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); background: var(--c-ice-light); aspect-ratio: 4 / 3; max-height: 80vh; width: 100%; }
-  @media (max-width: 700px) { .frame { aspect-ratio: 3 / 4; } }
-  iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .map { height: min(80vh, 760px); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); background: var(--c-ice-light); z-index: 0; }
+  .more { margin-top: 1rem; text-align: right; font-size: .9rem; }
+  .more a { color: var(--c-rock); }
+  .map :global(.pin) { background: var(--c-night); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 2px 8px rgb(0 0 0 / .35); display: grid; place-items: center; color: #fff; font: 700 11px/1 var(--font); }
+  .map :global(.leaflet-popup-content) { margin: .9rem 1rem; font-family: var(--font); }
+  .map :global(.leaflet-popup-content h3) { font-size: 1.05rem; margin: 0 0 .5rem; }
+  .map :global(.leaflet-popup-content ul) { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+  .map :global(.leaflet-popup-content li a), .map :global(.leaflet-popup-content li.soon) { display: grid; padding: .45rem .6rem; border-radius: 8px; background: var(--c-ice-light); text-decoration: none; color: var(--c-night); }
+  .map :global(.leaflet-popup-content li a:hover) { background: var(--c-ice); }
+  .map :global(.leaflet-popup-content li span) { font-size: .8rem; color: var(--c-rock); }
+  .map :global(.leaflet-popup-content li.soon) { opacity: .7; }
 </style>

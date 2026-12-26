@@ -10,6 +10,8 @@ const carnets = defineCollection({
       numero: z.number(),
       date: z.coerce.date(),
       lieu: z.string(),
+      // Position sur la carte [latitude, longitude]
+      coords: z.tuple([z.number(), z.number()]).optional(),
       couverture: image().optional(),
       pages: z.array(image()).default([]),
     }),

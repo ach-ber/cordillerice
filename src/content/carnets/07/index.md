@@ -1,6 +1,7 @@
 ---
 numero: 7
 date: 2023-01-28
+coords: [-49.33, -72.89]
 lieu: "El Chaltén"
 couverture: ./couverture.webp
 pages:

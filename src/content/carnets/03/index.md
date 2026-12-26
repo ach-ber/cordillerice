@@ -1,6 +1,7 @@
 ---
 numero: 3
 date: 2023-01-02
+coords: [-50.94, -72.99]
 lieu: "Torres del Paine"
 couverture: ./couverture.webp
 pages:

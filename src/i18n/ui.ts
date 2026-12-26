@@ -75,6 +75,8 @@ const fr = {
   'map.title': 'La carte de notre expédition',
   'map.subtitle': 'Retrouvez toutes les étapes de notre aventure ! Cliquez sur les points pour découvrir les carnets de bord de la semaine correspondante.',
   'map.iframe': "Carte de l'itinéraire de l'expédition",
+  'map.arcgis': 'Voir aussi la carte ArcGIS détaillée',
+  'map.open': 'Ouvrir le carnet',
 
   'contact.title': 'Vous souhaitez nous contacter ?',
   'contact.text': "Vous avez une question, une suggestion ? N'hésitez pas à nous écrire par e-mail ou via le formulaire de contact. Vous pouvez aussi nous suivre sur Instagram !",
@@ -167,6 +169,8 @@ const en: Dict = {
   'map.title': 'The map of our expedition',
   'map.subtitle': 'Find every stage of our adventure! Click on the points to discover the logbooks of the corresponding week.',
   'map.iframe': 'Map of the expedition route',
+  'map.arcgis': 'See also the detailed ArcGIS map',
+  'map.open': 'Open the logbook',
 
   'contact.title': 'Would you like to contact us?',
   'contact.text': 'A question, a suggestion? Feel free to write to us by email or through the contact form. You can also follow us on Instagram!',
