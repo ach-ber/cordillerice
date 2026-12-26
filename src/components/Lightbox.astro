@@ -1,21 +1,26 @@
 ---
 // Visionneuse d'images accessible, sans dépendance.
 // Usage : tout lien <a data-lightbox="groupe" href="grande-image.webp"> ouvre la visionneuse.
+// Optionnel : data-caption="id-element" affiche le contenu de cet élément à côté de l'image.
 import { useTranslations, type Lang } from '../i18n/utils';
 interface Props { lang: Lang }
 const t = useTranslations(Astro.props.lang);
 ---
 <dialog class="lightbox" data-lightbox-dialog>
-  <img alt="" data-lb-img />
+  <div class="stage">
+    <img alt="" data-lb-img />
+    <button class="nav prev" data-lb-prev aria-label={t('lightbox.prev')}>‹</button>
+    <button class="nav next" data-lb-next aria-label={t('lightbox.next')}>›</button>
+    <p class="count" data-lb-count></p>
+  </div>
+  <aside class="caption" data-lb-caption></aside>
   <button class="close" data-lb-close aria-label={t('lightbox.close')}>×</button>
-  <button class="nav prev" data-lb-prev aria-label={t('lightbox.prev')}>‹</button>
-  <button class="nav next" data-lb-next aria-label={t('lightbox.next')}>›</button>
-  <p class="count" data-lb-count></p>
 </dialog>
 <script>
   const dlg = document.querySelector<HTMLDialogElement>('[data-lightbox-dialog]')!;
   const img = dlg.querySelector<HTMLImageElement>('[data-lb-img]')!;
   const count = dlg.querySelector<HTMLElement>('[data-lb-count]')!;
+  const caption = dlg.querySelector<HTMLElement>('[data-lb-caption]')!;
   let items: HTMLAnchorElement[] = [];
   let i = 0;
   const show = () => {
@@ -31,28 +36,48 @@ const t = useTranslations(Astro.props.lang);
     e.preventDefault();
     items = [...document.querySelectorAll<HTMLAnchorElement>(`a[data-lightbox="${a.dataset.lightbox}"]`)];
     i = items.indexOf(a);
+    const src = a.dataset.caption ? document.getElementById(a.dataset.caption) : null;
+    caption.innerHTML = src ? src.innerHTML : '';
+    caption.scrollTop = 0;
+    dlg.classList.toggle('with-caption', Boolean(src));
     show();
     dlg.showModal();
   });
   dlg.querySelector('[data-lb-close]')!.addEventListener('click', () => dlg.close());
   dlg.querySelector('[data-lb-prev]')!.addEventListener('click', () => move(-1));
   dlg.querySelector('[data-lb-next]')!.addEventListener('click', () => move(1));
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg || (e.target as HTMLElement).classList.contains('stage')) dlg.close(); });
   dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); });
   let x0 = 0;
-  dlg.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
-  dlg.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) move(dx < 0 ? 1 : -1); });
+  img.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  img.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) move(dx < 0 ? 1 : -1); });
 </script>
 <style>
-  .lightbox { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; }
-  .lightbox::backdrop { background: rgb(8 18 28 / .92); }
-  .lightbox[open] { display: grid; place-items: center; }
-  img { max-width: 92vw; max-height: 88vh; object-fit: contain; border-radius: 6px; }
-  button { position: fixed; background: rgb(255 255 255 / .12); color: #fff; border: 0; width: 48px; height: 48px; border-radius: 50%; font-size: 2rem; line-height: 1; cursor: pointer; }
+  .lightbox { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100dvh; width: 100vw; height: 100dvh; }
+  .lightbox::backdrop { background: rgb(8 18 28 / .94); }
+  .lightbox[open] { display: grid; grid-template-columns: 1fr; }
+  .lightbox.with-caption[open] { grid-template-columns: 1fr min(420px, 34vw); }
+  .stage { position: relative; display: grid; place-items: center; min-height: 0; padding: 4rem 4.5rem; }
+  img { max-width: 100%; max-height: calc(100dvh - 8rem); object-fit: contain; border-radius: 6px; }
+  .caption { display: none; background: var(--c-snow); color: var(--c-text); overflow-y: auto; padding: 4rem 1.6rem 2rem; font-size: .93rem; line-height: 1.55; }
+  .with-caption .caption { display: block; }
+  .caption :global(time) { display: block; font-weight: 600; color: var(--c-accent); text-transform: uppercase; letter-spacing: .1em; font-size: .78rem; margin-bottom: .8rem; }
+  .caption :global(p) { white-space: pre-line; margin: 0; }
+  .caption :global(.note) { color: var(--c-rock); font-size: .8rem; font-style: italic; margin-bottom: 1rem; }
+  button { position: absolute; background: rgb(255 255 255 / .12); color: #fff; border: 0; width: 48px; height: 48px; border-radius: 50%; font-size: 2rem; line-height: 1; cursor: pointer; }
   button:hover { background: rgb(255 255 255 / .25); }
-  .close { top: 1rem; right: 1rem; }
+  .close { position: fixed; top: 1rem; right: 1rem; z-index: 2; }
+  .with-caption .close { background: var(--c-night); }
   .nav { top: 50%; transform: translateY(-50%); }
   .prev { left: 1rem; } .next { right: 1rem; }
   .single .nav { display: none; }
-  .count { position: fixed; bottom: 1rem; left: 0; right: 0; text-align: center; color: #fff; margin: 0; font-size: .9rem; }
+  .count { position: absolute; bottom: 1.2rem; left: 0; right: 0; text-align: center; color: #fff; margin: 0; font-size: .9rem; }
+  @media (max-width: 800px) {
+    .lightbox.with-caption[open] { grid-template-columns: 1fr; grid-template-rows: 58dvh 1fr; }
+    .stage { padding: 3.5rem .5rem 2.5rem; }
+    img { max-height: calc(58dvh - 6rem); }
+    .caption { padding: 1.3rem 1.2rem 2rem; }
+    .nav { width: 40px; height: 40px; font-size: 1.6rem; }
+    .prev { left: .3rem; } .next { right: .3rem; }
+  }
 </style>

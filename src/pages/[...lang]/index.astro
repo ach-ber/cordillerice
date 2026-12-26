@@ -16,7 +16,7 @@ const { lang } = Astro.props as { lang: Lang };
 const t = useTranslations(lang);
 
 const carnets = (await getCollection('carnets')).filter((c) => c.data.pages.length).sort((a, b) => b.data.numero - a.data.numero).slice(0, 3);
-const publications = (await getCollection('publications')).sort((a, b) => b.data.ordre - a.data.ordre).slice(0, 4);
+const publications = (await getCollection('publications')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime()).slice(0, 4);
 const icons = ['🤝', '🌎', '🔬', '📣'];
 ---
 <Base lang={lang}>

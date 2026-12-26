@@ -69,6 +69,8 @@ const fr = {
   'publications.subtitle': 'Retrouvez toutes nos publications depuis le commencement de notre aventure !',
   'publications.item': 'Publication',
   'publications.photos': 'photos',
+  'publications.read': 'Voir la publication',
+  'publications.captionNote': '',
 
   'map.title': 'La carte de notre expédition',
   'map.subtitle': 'Retrouvez toutes les étapes de notre aventure ! Cliquez sur les points pour découvrir les carnets de bord de la semaine correspondante.',
@@ -159,6 +161,8 @@ const en: Dict = {
   'publications.subtitle': 'Find all our posts since the beginning of our adventure!',
   'publications.item': 'Post',
   'publications.photos': 'photos',
+  'publications.read': 'View post',
+  'publications.captionNote': 'Captions as originally published (French / Spanish).',
 
   'map.title': 'The map of our expedition',
   'map.subtitle': 'Find every stage of our adventure! Click on the points to discover the logbooks of the corresponding week.',

@@ -4,39 +4,61 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Lightbox from '../../components/Lightbox.astro';
-import { langPaths, useTranslations, type Lang } from '../../i18n/utils';
+import { formatDate, langPaths, useTranslations, type Lang } from '../../i18n/utils';
 import { site } from '../../data/site';
 
 export const getStaticPaths = langPaths;
 const { lang } = Astro.props as { lang: Lang };
 const t = useTranslations(lang);
-const pubs = (await getCollection('publications')).sort((a, b) => b.data.ordre - a.data.ordre);
+const pubs = (await getCollection('publications')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 const grandes = await Promise.all(pubs.map((p) => Promise.all(p.data.images.map((src) => getImage({ src, width: 1400, format: 'webp' })))));
+
+// Titre = première ligne utile de la légende (on ignore les mentions « versión español… »)
+const titre = (texte: string) =>
+  texte.split('\n').map((l) => l.trim()).find((l) => l && !/espa[ñn]ol|^\[es\]$/i.test(l))?.replace(/^[\[(](.*)[\])]$/, '$1') ?? '';
+const note = t('publications.captionNote');
 ---
 <Base lang={lang} title={t('publications.title')} path="publications">
   <PageHero title={t('publications.title')} subtitle={t('publications.subtitle')} />
   <section class="section container">
     <div class="grid">
-      {pubs.map((p, i) => (
-        <div class="pub">
-          {grandes[i].map((g, k) => (
-            <a href={g.src} data-lightbox={`pub-${p.id}`} hidden={k > 0}>
-              {k === 0 && <Image src={p.data.images[0]} alt={p.data.legende ?? `${t('publications.item')} ${p.data.ordre}`} widths={[320, 640]} sizes="(max-width: 600px) 50vw, 280px" />}
-            </a>
-          ))}
-          {p.data.images.length > 1 && <span class="badge">{p.data.images.length} {t('publications.photos')}</span>}
-        </div>
-      ))}
+      {pubs.map((p, i) => {
+        const texte = (p.body ?? '').trim();
+        const t1 = titre(texte);
+        return (
+          <article class="pub">
+            {grandes[i].map((g, k) => (
+              <a href={g.src} data-lightbox={`pub-${p.id}`} data-caption={texte ? `leg-${p.id}` : undefined} hidden={k > 0} aria-label={k === 0 ? `${t('publications.read')} : ${t1}` : undefined}>
+                {k === 0 && <Image src={p.data.images[0]} alt={t1} widths={[320, 640]} sizes="(max-width: 600px) 50vw, 280px" />}
+              </a>
+            ))}
+            {p.data.images.length > 1 && <span class="badge">{p.data.images.length} {t('publications.photos')}</span>}
+            <div class="meta">
+              <time datetime={p.data.date.toISOString().slice(0, 10)}>{formatDate(p.data.date, lang)}</time>
+              <h2 lang="fr">{t1}</h2>
+            </div>
+            <div id={`leg-${p.id}`} hidden>
+              <time>{formatDate(p.data.date, lang)}</time>
+              {note && <p class="note">{note}</p>}
+              <p lang="fr">{texte}</p>
+            </div>
+          </article>
+        );
+      })}
     </div>
     <div class="actions center-row"><a class="btn" href={site.instagram} rel="noopener">Instagram {site.instagramHandle}</a></div>
   </section>
   <Lightbox lang={lang} />
 </Base>
 <style>
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
-  .pub { position: relative; border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.4rem; }
+  .pub { position: relative; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); background: #fff; display: flex; flex-direction: column; }
+  .pub a { display: block; overflow: hidden; }
   .pub img { width: 100%; aspect-ratio: 1; object-fit: cover; transition: transform .3s; }
   .pub:hover img { transform: scale(1.04); }
   .badge { position: absolute; top: .6rem; right: .6rem; background: rgb(14 34 51 / .8); color: #fff; font-size: .75rem; padding: .2rem .55rem; border-radius: 999px; pointer-events: none; }
+  .meta { padding: .8rem 1rem 1rem; }
+  time { color: var(--c-rock); font-size: .82rem; }
+  h2 { font-family: var(--font); font-size: .95rem; font-weight: 600; line-height: 1.35; margin: .2rem 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .center-row { justify-content: center; margin-top: 3rem; }
 </style>

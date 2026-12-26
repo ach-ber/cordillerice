@@ -15,13 +15,13 @@ const carnets = defineCollection({
     }),
 });
 
-// Une publication = un dossier src/content/publications/NN/ (images d'un post Instagram).
+// Une publication = un dossier src/content/publications/AAAA-MM-JJ/ (images d'un post Instagram).
+// La légende du post est le texte sous le frontmatter de index.md.
 const publications = defineCollection({
   loader: glob({ pattern: '*/index.md', base: './src/content/publications', generateId: ({ entry }) => entry.split('/')[0] }),
   schema: ({ image }) =>
     z.object({
-      ordre: z.number(),
-      legende: z.string().optional(),
+      date: z.coerce.date(),
       images: z.array(image()).min(1),
     }),
 });

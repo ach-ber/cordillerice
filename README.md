@@ -19,7 +19,7 @@ npm run build                   # génère dist/
 | Équipe | `src/data/equipe.ts` |
 | Partenaires (logos) | `src/assets/partenaires/` + `src/data/partenaires.ts` |
 | Carnets de bord | `src/content/carnets/NN/` |
-| Publications | `src/content/publications/NN/` |
+| Publications (import Instagram) | `src/content/publications/AAAA-MM-JJ/` |
 
 ### Ajouter un carnet de bord
 
@@ -42,16 +42,17 @@ Les images sont optimisées automatiquement au build (formats et tailles respons
 
 ### Ajouter une publication
 
-Créer `src/content/publications/21/` avec les images et un `index.md` :
+Créer `src/content/publications/2023-07-15/` avec les images et un `index.md` (la légende va sous le frontmatter) :
 
 ```yaml
 ---
-ordre: 21
-legende: "Texte alternatif (facultatif)"
+date: 2023-07-15
 images:
   - ./1.webp
   - ./2.webp
 ---
+
+Texte de la légende…
 ```
 
 ### Ajouter une langue
